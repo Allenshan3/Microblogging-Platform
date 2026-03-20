@@ -7,7 +7,14 @@ package uga.menik.csx370.controllers;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.ArrayList;
+import java.sql.ResultSet;
+
+import javax.sql.DataSource;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +25,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 import uga.menik.csx370.models.Post;
 import uga.menik.csx370.utility.Utility;
+import uga.menik.csx370.services.UserService;
 
 /**
  * This controller handles the home page and some of it's sub URLs.
@@ -25,6 +33,14 @@ import uga.menik.csx370.utility.Utility;
 @Controller
 @RequestMapping
 public class HomeController {
+
+    private final DataSource dataSource;
+    private final UserService userService;
+
+    public HomeController(DataSource dataSource, UserService userService) {
+        this.dataSource = dataSource;
+        this.userService = userService;
+    }
 
     /**
      * This is the specific function that handles the root URL itself.
@@ -68,13 +84,68 @@ public class HomeController {
     public String createPost(@RequestParam(name = "posttext") String postText) {
         System.out.println("User is creating post: " + postText);
 
+        if (userService.isAuthenticated()) {
+            String userId = userService.getLoggedInUser().getUserId();
+            try (Connection conn = dataSource.getConnection()) {
+                final String sql = "insert into posts (userId, content) values (?, ?)";
+                int postId;
+                try (PreparedStatement pstmt = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+                    pstmt.setInt(1, Integer.parseInt(userId));
+                    pstmt.setString(2, postText);
+                    pstmt.executeUpdate();
+
+                    try (ResultSet rs = pstmt.getGeneratedKeys()) {
+                        rs.next();
+                        postId = rs.getInt(1);
+                    }
+                }
+                List<String> hashtags = new ArrayList<>();
+                for (String word : postText.split("\\s+")) {
+                    if (word.startsWith("#") && word.length() > 1) {
+                        hashtags.add(word.substring(1).toLowerCase());
+                    }
+                }
+
+                for (String tag : hashtags) {
+                    final String hashtagSql = "insert ignore into Hashtag (tag) values (?)";
+                    try (PreparedStatement pstmt = conn.prepareStatement(hashtagSql)) {
+                        pstmt.setString(1, tag);
+                        pstmt.executeUpdate();
+                    }
+
+                    final String getIdSql = "select hashtagId from Hashtag where tag = ?";
+                    int hashtagId;
+                    try (PreparedStatement pstmt = conn.prepareStatement(getIdSql)) {
+                        pstmt.setString(1, tag);
+                        try (ResultSet rs = pstmt.executeQuery()) {
+                            rs.next();
+                            hashtagId = rs.getInt("hashtagId");
+                        }
+                    }
+
+                    final String linkSql = "insert into PostHashtag (postId, hashtagId) values (?, ?)";
+                    try (PreparedStatement pstmt = conn.prepareStatement(linkSql)) {
+                        pstmt.setInt(1, postId);
+                        pstmt.setInt(2, hashtagId);
+                        pstmt.executeUpdate();
+                    }
+                }
+            } catch (SQLException e) {
+                String message = URLEncoder.encode("Failed to create the post. Please try again.",
+                        StandardCharsets.UTF_8);
+                return "redirect:/?error=" + message;
+            }
+        } else {
+            // The user is not authenticated. You can redirect them to the login page or
+            // show an error message.
+            String message = URLEncoder.encode("Please log in to create a post.", StandardCharsets.UTF_8);
+            return "redirect:/?error=" + message;
+        }
         // Redirect the user if the post creation is a success.
         // return "redirect:/";
-
         // Redirect the user with an error message if there was an error.
-        String message = URLEncoder.encode("Failed to create the post. Please try again.",
-                StandardCharsets.UTF_8);
-        return "redirect:/?error=" + message;
+
+        return "redirect:/";
     }
 
 }

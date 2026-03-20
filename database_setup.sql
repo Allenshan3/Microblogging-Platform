@@ -17,3 +17,47 @@ create table if not exists user (
     constraint firstName_min_length check (char_length(trim(firstName)) >= 2),
     constraint lastName_min_length check (char_length(trim(lastName)) >= 2)
 );
+
+-- Create the posts table.
+create table if not exists posts (
+    postId int auto_increment primary key,
+    userId int not null,
+    content text not null,
+    postDate datetime default current_timestamp,
+    heartsCount int default 0,
+    commentsCount int default 0,
+    foreign key (userId) references user(userId) on delete cascade
+);
+
+-- tracks which users hearted which posts
+create table if not exists post_heart (
+    postId int not null,
+    userId int not null,
+    primary key (postId, userId),
+    foreign key (postId) references posts(postId) on delete cascade,
+    foreign key (userId) references user(userId) on delete cascade
+);
+
+-- tracks which users bookmarked which posts
+create table if not exists post_bookmark (
+    postId int not null,
+    userId int not null,
+    primary key (postId, userId),
+    foreign key (postId) references posts(postId) on delete cascade,
+    foreign key (userId) references user(userId) on delete cascade
+);
+
+-- Create the Hashtag table
+create table if not exists Hashtag (
+    hashtagId INT AUTO_INCREMENT PRIMARY KEY,
+    tag VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Create the PostHashtag table 
+create table if not exists PostHashtag (
+    postId INT NOT NULL,
+    hashtagId INT NOT NULL,
+    PRIMARY KEY (postId, hashtagId),
+    FOREIGN KEY (postId) REFERENCES posts(postId) ON DELETE CASCADE,
+    FOREIGN KEY (hashtagId) REFERENCES Hashtag(hashtagId) ON DELETE CASCADE
+);
