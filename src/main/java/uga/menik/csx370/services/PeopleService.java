@@ -5,9 +5,20 @@ This is a project developed by Dr. Menik to give the students an opportunity to 
 */
 package uga.menik.csx370.services;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Calendar;
+
+import java.sql.Timestamp;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+
+import javax.sql.DataSource;
 
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import uga.menik.csx370.models.FollowableUser;
 import uga.menik.csx370.utility.Utility;
@@ -17,27 +28,90 @@ import uga.menik.csx370.utility.Utility;
  */
 @Service
 public class PeopleService {
-    
+    private final DataSource dataSource;
+    private final Calendar cal;
+
+    /**
+     * See AuthInterceptor notes regarding dependency injection and
+     * inversion of control.
+     */
+    @Autowired
+    public PeopleService(DataSource dataSource) {
+        this.dataSource = dataSource;
+        this.cal = Calendar.getInstance();
+    }
+
+    public void makeFollowerRecord(String follower, String following) throws SQLException {
+        final String sql = "insert into following (follower, following, date_followed) values (?, ?, ?);";
+
+        try (
+            Connection conn = dataSource.getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(sql)
+        ) {
+            pstmt.setString(1, follower);
+            pstmt.setString(2, following);
+            pstmt.setTimestamp(3, new Timestamp(this.cal.getTimeInMillis()));
+            int rowsAffected = pstmt.executeUpdate();
+
+            if (rowsAffected != 1) {
+                throw new SQLException("Couldn't write record to database.");
+            }
+        }
+    }
+
+    public void removeFollowerRecord(String follower, String following) throws SQLException {
+        final String sql = "delete from following where follower = ? and following = ? limit 1;";
+
+        try (
+            Connection conn = dataSource.getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(sql)
+        ) {
+            pstmt.setString(1, follower);
+            pstmt.setString(2, following);
+            int rowsAffected = pstmt.executeUpdate();
+
+            if (rowsAffected != 1) {
+                throw new SQLException("Couldn't delete record.");
+            }
+        }
+    }
+
     /**
      * This function should query and return all users that 
      * are followable. The list should not contain the user 
      * with id userIdToExclude.
      */
-    public List<FollowableUser> getFollowableUsers(String userIdToExclude) {
-        // Write an SQL query to find the users that are not the current user.
+    public List<FollowableUser> getFollowableUsers(String userIdToExclude) throws SQLException {
+        final String sql = """
+            select
+                userId, firstName, lastName,
+                date_followed is not null as isFollowed
+            from user
+            left join following f on f.following = userId
+            where userId != ?;
+        """;
 
-        // Run the query with a datasource.
-        // See UserService.java to see how to inject DataSource instance and
-        // use it to run a query.
+        List<FollowableUser> buf = new ArrayList<>();
 
-        // Use the query result to create a list of followable users.
-        // See UserService.java to see how to access rows and their attributes
-        // from the query result.
-        // Check the following createSampleFollowableUserList function to see 
-        // how to create a list of FollowableUsers.
+        try (
+            Connection conn = dataSource.getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(sql)
+        ) {
+            pstmt.setString(1, userIdToExclude);
 
-        // Replace the following line and return the list you created.
-        return Utility.createSampleFollowableUserList();
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    buf.add(new FollowableUser(
+                            rs.getString("userId"),
+                            rs.getString("firstName"),
+                            rs.getString("lastName"),
+                            rs.getBoolean("isFollowed"),
+                            "Unknown"
+                    ));
+                }
+            }
+        }
+
+        return buf;
     }
-
 }

@@ -28,10 +28,18 @@ import uga.menik.csx370.utility.Utility;
 @Controller
 @RequestMapping("/people")
 public class PeopleController {
+    private final PeopleService peopleService;
+    private final UserService userService;
 
-    // Inject UserService and PeopleService instances.
-    // See LoginController.java to see how to do this.
-    // Hint: Add a constructor with @Autowired annotation.
+    /**
+     * See notes in AuthInterceptor.java regarding how this works 
+     * through dependency injection and inversion of control.
+     */
+    @Autowired
+    public PeopleController(PeopleService ps, UserService us) {
+        this.peopleService = ps;
+        this.userService = us;
+    }
 
     /**
      * Serves the /people web page.
@@ -42,26 +50,25 @@ public class PeopleController {
      */
     @GetMapping
     public ModelAndView webpage(@RequestParam(name = "error", required = false) String error) {
-        // See notes on ModelAndView in BookmarksController.java.
         ModelAndView mv = new ModelAndView("people_page");
 
-        // Following line populates sample data.
-        // You should replace it with actual data from the database.
-        // Use the PeopleService instance to find followable users.
-        // Use UserService to access logged in userId to exclude.
-        List<FollowableUser> followableUsers = Utility.createSampleFollowableUserList();
-        mv.addObject("users", followableUsers);
+        try {
+            List<FollowableUser> followableUsers = this.peopleService.getFollowableUsers(
+                    this.userService.getLoggedInUser().getUserId()
+            );
 
-        // If an error occured, you can set the following property with the
-        // error message to show the error message to the user.
-        // An error message can be optionally specified with a url query parameter too.
+            if (followableUsers.size() == 0) {
+                mv.addObject("isNoContent", true);
+            }
+
+            mv.addObject("users", followableUsers);
+        } catch (Exception e) {
+            error = e.getMessage();
+        }
+
         String errorMessage = error;
         mv.addObject("errorMessage", errorMessage);
 
-        // Enable the following line if you want to show no content message.
-        // Do that if your content list is empty.
-        // mv.addObject("isNoContent", true);
-        
         return mv;
     }
 
@@ -76,19 +83,20 @@ public class PeopleController {
      * The above URL assigns 1 to userId and false to isFollow.
      */
     @GetMapping("{userId}/follow/{isFollow}")
-    public String followUnfollowUser(@PathVariable("userId") String userId,
-            @PathVariable("isFollow") Boolean isFollow) {
-        System.out.println("User is attempting to follow/unfollow a user:");
-        System.out.println("\tuserId: " + userId);
-        System.out.println("\tisFollow: " + isFollow);
-
-        // Redirect the user if the comment adding is a success.
-        // return "redirect:/people";
-
-        // Redirect the user with an error message if there was an error.
-        String message = URLEncoder.encode("Failed to (un)follow the user. Please try again.",
-                StandardCharsets.UTF_8);
-        return "redirect:/people?error=" + message;
+    public String followUnfollowUser(
+        @PathVariable("userId") String userId,
+        @PathVariable("isFollow") Boolean isFollow
+    ) {
+        try {
+            String me = this.userService.getLoggedInUser().getUserId();
+            if (isFollow) {
+                this.peopleService.makeFollowerRecord(me, userId);
+            } else {
+                this.peopleService.removeFollowerRecord(me, userId);
+            }
+            return "redirect:/people";
+        } catch (Exception e) {
+            return "redirect:/people?error=" + e.getMessage();
+        }
     }
-
 }

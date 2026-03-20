@@ -18,6 +18,16 @@ create table if not exists user (
     constraint lastName_min_length check (char_length(trim(lastName)) >= 2)
 );
 
+-- Create following table.
+create table if not exists following (
+    follower int not null,
+    following int not null,
+    date_followed datetime not null,
+    primary key (follower, following),
+    foreign key(follower) references user(userId),
+    foreign key(following) references user(userId)
+);
+
 -- Create the posts table.
 create table if not exists posts (
     postId int auto_increment primary key,
