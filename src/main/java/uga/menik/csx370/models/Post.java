@@ -50,6 +50,7 @@ public class Post extends BasicPost {
      */
     public Post(String postId, String content, String postDate, User user, int heartsCount, int commentsCount, boolean isHearted, boolean isBookmarked) {
         super(postId, content, postDate, user);
+        // this.postId = postId;
         this.heartsCount = heartsCount;
         this.commentsCount = commentsCount;
         this.isHearted = isHearted;
@@ -80,7 +81,7 @@ public class Post extends BasicPost {
      *
      * @return true if the post is hearted, false otherwise
      */
-    public boolean getHearted() {
+    public boolean getIsHearted() {
         return isHearted;
     }
 
@@ -92,4 +93,13 @@ public class Post extends BasicPost {
     public boolean isBookmarked() {
         return isBookmarked;
     }
+
+    public void setIsShowComents(boolean isShowComents) {
+        this.isShowComents = isShowComents;
+    }
+
+    public boolean getIsShowComents() {
+        return this.isShowComents;
+    }
 }
+ 
