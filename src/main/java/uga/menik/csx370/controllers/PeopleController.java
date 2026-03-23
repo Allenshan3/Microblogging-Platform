@@ -66,9 +66,16 @@ public class PeopleController {
             error = e.getMessage();
         }
 
+        // If an error occured, you can set the following property with the
+        // error message to show the error message to the user.
+        // An error message can be optionally specified with a url query parameter too.
         String errorMessage = error;
         mv.addObject("errorMessage", errorMessage);
 
+        // Enable the following line if you want to show no content message.
+        // Do that if your content list is empty.
+        // mv.addObject("isNoContent", true);
+        
         return mv;
     }
 
