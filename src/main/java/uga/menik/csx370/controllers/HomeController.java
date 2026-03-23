@@ -10,11 +10,8 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.ResultSet;
-import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.List;
 
 import javax.sql.DataSource;
@@ -28,9 +25,7 @@ import org.springframework.web.servlet.ModelAndView;
 
 import uga.menik.csx370.models.Post;
 import uga.menik.csx370.models.User;
-import uga.menik.csx370.models.User;
 import uga.menik.csx370.services.UserService;
-
 
 /**
  * This controller handles the home page and some of it's sub URLs.
