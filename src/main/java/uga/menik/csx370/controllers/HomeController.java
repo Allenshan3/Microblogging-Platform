@@ -66,19 +66,19 @@ public class HomeController {
 
         try (Connection connection = dataSource.getConnection()) {
             // String sql = "SELECT p.postId, p.content, p.postDate, p.heartsCount, p.commentsCount, u.userId, u.firstName, u.lastName, ph.userId IS NOT NULL as isHearted, pb.userId IS NOT NULL as isBookmarked FROM posts p JOIN following f ON p.userId = f.following JOIN user u ON p.userId = u.userId LEFT JOIN post_heart ph ON p.postId = ph.postId AND ph.userId = ? LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ? WHERE f.follower = ? ORDER BY p.postDate DESC";
-String sql = "SELECT p.postId, p.content, p.postDate, " +
-    "u.userId, u.firstName, u.lastName, " +
-    "(SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount, " +
-    "(SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount, " +
-    "ph.userId IS NOT NULL AS isHearted, " +
-    "pb.userId IS NOT NULL AS isBookmarked " +
-    "FROM posts p " +
-    "JOIN following f ON p.userId = f.following " +
-    "JOIN user u ON p.userId = u.userId " +
-    "LEFT JOIN post_heart ph ON p.postId = ph.postId AND ph.userId = ? " +
-    "LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ? " +
-    "WHERE f.follower = ? " +
-    "ORDER BY p.postDate DESC";
+            String sql = "SELECT p.postId, p.content, p.postDate, " +
+                "u.userId, u.firstName, u.lastName, " +
+                "(SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount, " +
+                "(SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount, " +
+                "ph.userId IS NOT NULL AS isHearted, " +
+                "pb.userId IS NOT NULL AS isBookmarked " +
+                "FROM posts p " +
+                "JOIN following f ON p.userId = f.following " +
+                "JOIN user u ON p.userId = u.userId " +
+                "LEFT JOIN post_heart ph ON p.postId = ph.postId AND ph.userId = ? " +
+                "LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ? " +
+                "WHERE f.follower = ? " +
+                "ORDER BY p.postDate DESC";
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setInt(1, Integer.parseInt(userId));
                 statement.setInt(2, Integer.parseInt(userId));

@@ -71,3 +71,15 @@ create table if not exists PostHashtag (
     FOREIGN KEY (postId) REFERENCES posts(postId) ON DELETE CASCADE,
     FOREIGN KEY (hashtagId) REFERENCES Hashtag(hashtagId) ON DELETE CASCADE
 );
+
+-- Tracks comments
+create table if not exists post_comment (
+    commentId int not null auto_increment,
+    postId int not null,
+    userId int not null,
+    content text not null,
+    commentDate datetime default current_timestamp,
+    primary key (commentId),
+    foreign key (postId) references posts(postId) on delete cascade,
+    foreign key (userId) references user(userId) on delete cascade
+);
