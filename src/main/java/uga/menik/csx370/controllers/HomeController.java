@@ -9,10 +9,13 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.util.List;
-import java.util.ArrayList;
 import java.sql.ResultSet;
+import java.sql.ResultSet;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.List;
 
 import javax.sql.DataSource;
 
@@ -24,8 +27,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import uga.menik.csx370.models.Post;
-import uga.menik.csx370.utility.Utility;
+import uga.menik.csx370.models.User;
+import uga.menik.csx370.models.User;
 import uga.menik.csx370.services.UserService;
+
 
 /**
  * This controller handles the home page and some of it's sub URLs.
@@ -52,12 +57,57 @@ public class HomeController {
     @GetMapping
     public ModelAndView webpage(@RequestParam(name = "error", required = false) String error) {
         // See notes on ModelAndView in BookmarksController.java.
-        ModelAndView mv = new ModelAndView("home_page");
+        ModelAndView mv = new ModelAndView("home_page"); 
 
         // Following line populates sample data.
         // You should replace it with actual data from the database.
-        List<Post> posts = Utility.createSamplePostsListWithoutComments();
+        // List<Post> posts = Utility.createSamplePostsListWithoutComments();
+        // mv.addObject("posts", posts);
+
+        List<Post> posts = new ArrayList<>();
+        if (userService.isAuthenticated()) {
+            String userId = userService.getLoggedInUser().getUserId();
+
+        try (Connection connection = dataSource.getConnection()) {
+            // String sql = "SELECT p.postId, p.content, p.postDate, p.heartsCount, p.commentsCount, u.userId, u.firstName, u.lastName, ph.userId IS NOT NULL as isHearted, pb.userId IS NOT NULL as isBookmarked FROM posts p JOIN following f ON p.userId = f.following JOIN user u ON p.userId = u.userId LEFT JOIN post_heart ph ON p.postId = ph.postId AND ph.userId = ? LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ? WHERE f.follower = ? ORDER BY p.postDate DESC";
+String sql = "SELECT p.postId, p.content, p.postDate, " +
+    "u.userId, u.firstName, u.lastName, " +
+    "(SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount, " +
+    "(SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount, " +
+    "ph.userId IS NOT NULL AS isHearted, " +
+    "pb.userId IS NOT NULL AS isBookmarked " +
+    "FROM posts p " +
+    "JOIN following f ON p.userId = f.following " +
+    "JOIN user u ON p.userId = u.userId " +
+    "LEFT JOIN post_heart ph ON p.postId = ph.postId AND ph.userId = ? " +
+    "LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ? " +
+    "WHERE f.follower = ? " +
+    "ORDER BY p.postDate DESC";
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setInt(1, Integer.parseInt(userId));
+                statement.setInt(2, Integer.parseInt(userId));
+                statement.setInt(3, Integer.parseInt(userId));
+                try (ResultSet result = statement.executeQuery()) {
+                    // posts = new ArrayList<>();
+                    while (result.next()) {
+                        User user = new User(result.getString("userId"), result.getString("firstName"), result.getString("lastName"));
+                        
+                        // Post post = new Post(result.getString("postId"), result.getString("content"), result.getString("postDate"), user, result.getInt("heartsCount"), result.getInt("commentsCount"), result.getBoolean("isHearted"), result.getBoolean("isBookmarked"));
+                        String dateFormat = result.getTimestamp("postDate").toLocalDateTime().format(java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy, hh:mm a"));
+                        
+                        Post post = new Post(result.getString("postId"), result.getString("content"), dateFormat, user, result.getInt("heartsCount"), result.getInt("commentsCount"), result.getBoolean("isHearted"), result.getBoolean("isBookmarked"));                        
+                        posts.add(post);
+                    }
+                }
+                
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            mv.addObject("errorMessage", "Unable to load post");
+        }
+        }
         mv.addObject("posts", posts);
+
 
         // If an error occured, you can set the following property with the
         // error message to show the error message to the user.
@@ -68,6 +118,9 @@ public class HomeController {
         // Enable the following line if you want to show no content message.
         // Do that if your content list is empty.
         // mv.addObject("isNoContent", true);
+        if (posts.isEmpty()) {
+            mv.addObject("isNoContent", true);
+        } 
 
         return mv;
     }
