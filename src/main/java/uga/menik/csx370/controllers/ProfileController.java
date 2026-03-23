@@ -7,6 +7,11 @@ package uga.menik.csx370.controllers;
 
 import java.util.List;
 
+import java.sql.PreparedStatement;
+import java.sql.Connection;
+import javax.sql.DataSource;
+import java.sql.ResultSet;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +21,9 @@ import org.springframework.web.servlet.ModelAndView;
 
 import uga.menik.csx370.models.Post;
 import uga.menik.csx370.services.UserService;
+import uga.menik.csx370.models.User;
 import uga.menik.csx370.utility.Utility;
+import java.util.ArrayList;
 
 /**
  * Handles /profile URL and its sub URLs.
@@ -27,14 +34,16 @@ public class ProfileController {
 
     // UserService has user login and registration related functions.
     private final UserService userService;
+    private DataSource dataSource;
 
     /**
      * See notes in AuthInterceptor.java regarding how this works 
      * through dependency injection and inversion of control.
      */
     @Autowired
-    public ProfileController(UserService userService) {
+    public ProfileController(UserService userService, DataSource datasource) {
         this.userService = userService;
+        this.dataSource = datasource;
     }
 
     /**
@@ -57,12 +66,53 @@ public class ProfileController {
     public ModelAndView profileOfSpecificUser(@PathVariable("userId") String userId) {
         System.out.println("User is attempting to view profile: " + userId);
         
-        // See notes on ModelAndView in BookmarksController.java.
+        // See notes on pModelAndView in BookmarksController.java.
         ModelAndView mv = new ModelAndView("posts_page");
 
         // Following line populates sample data.
+        // List<Post> posts = Utility.createSamplePostsListWithoutComments();
         // You should replace it with actual data from the database.
-        List<Post> posts = Utility.createSamplePostsListWithoutComments();
+        // ----------------------------------------------------------
+        List<Post> posts = new ArrayList<>();
+        final String sql = """
+                SELECT p.postId, p.userId, p.content, p.postDate, p.heartsCount, p.commentsCount, u.firstName, u.lastName
+                FROM posts p JOIN user u ON p.userId = u.userId and p.userId = """ + userId
+                + " ORDER BY p.postDate DESC";
+        try (Connection conn = dataSource.getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(sql)) {
+            try (ResultSet rs = pstmt.executeQuery()) {
+                
+                while (rs.next()) {
+                    int heartsCount = rs.getInt("heartsCount");
+                    boolean isHearted = false;
+                    if (heartsCount > 0) {
+                        isHearted = true;
+                    } // if
+                    posts.add(new Post(rs.getString("postId"),
+                        rs.getString("content"),
+                        rs.getString("postDate"), 
+                        new User(rs.getString("userId"), rs.getString("firstName"),rs.getString("lastName")), // get the User object that matches with the given userId,
+                        heartsCount,
+                        rs.getInt("commentsCount"),
+                        isHearted,
+                        false // for now let's just say it's false bc idk how to do this yet
+                        
+            ));
+        
+            } // while
+        
+            mv.addObject("posts", posts);
+
+        } // try
+
+        return mv;
+
+    } catch (Exception e) {
+        e.printStackTrace();
+    } // try
+        
+        // ----------------------------------------------------------
+        
         mv.addObject("posts", posts);
 
         // If an error occured, you can set the following property with the
@@ -76,5 +126,7 @@ public class ProfileController {
         
         return mv;
     }
+
+
     
 }

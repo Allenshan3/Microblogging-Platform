@@ -21,7 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import uga.menik.csx370.models.FollowableUser;
-import uga.menik.csx370.utility.Utility;
+
 
 /**
  * This service contains people related functions.
