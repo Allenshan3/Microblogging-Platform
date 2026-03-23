@@ -74,28 +74,31 @@ public class ProfileController {
         // You should replace it with actual data from the database.
         // ----------------------------------------------------------
         List<Post> posts = new ArrayList<>();
-        final String sql = """
-                SELECT p.postId, p.userId, p.content, p.postDate, p.heartsCount, p.commentsCount, u.firstName, u.lastName
-                FROM posts p JOIN user u ON p.userId = u.userId and p.userId = """ + userId
-                + " ORDER BY p.postDate DESC";
+        final String sql = 
+              
+                "SELECT p.postId, p.userId, p.content, p.postDate, "
+                + "(SELECT COUNT(ph.userId) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount, "
+                + "(SELECT COUNT(pc.commentId) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount, "
+                + "u.firstName, u.lastName, "
+                + "EXISTS (SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = " + userService.getLoggedInUser().getUserId() + ") AS isHearted, "
+                + "EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = " + userService.getLoggedInUser().getUserId() + ") AS isBookmarked "
+                + "FROM posts p "
+                +   "JOIN user u ON p.userId = u.userId AND p.userId = " + userId
+                + " ORDER BY p.postDate DESC;"
+            ;
         try (Connection conn = dataSource.getConnection();
             PreparedStatement pstmt = conn.prepareStatement(sql)) {
             try (ResultSet rs = pstmt.executeQuery()) {
                 
                 while (rs.next()) {
-                    int heartsCount = rs.getInt("heartsCount");
-                    boolean isHearted = false;
-                    if (heartsCount > 0) {
-                        isHearted = true;
-                    } // if
                     posts.add(new Post(rs.getString("postId"),
                         rs.getString("content"),
                         rs.getString("postDate"), 
                         new User(rs.getString("userId"), rs.getString("firstName"),rs.getString("lastName")), // get the User object that matches with the given userId,
-                        heartsCount,
+                        rs.getInt("heartsCount"),
                         rs.getInt("commentsCount"),
-                        isHearted,
-                        false // for now let's just say it's false bc idk how to do this yet
+                        rs.getBoolean("isHearted"),
+                        rs.getBoolean("isBookmarked")
                         
             ));
         
