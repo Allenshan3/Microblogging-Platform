@@ -27,6 +27,7 @@ import uga.menik.csx370.models.Post;
 import uga.menik.csx370.models.User;
 import uga.menik.csx370.services.UserService;
 
+
 /**
  * This controller handles the home page and some of it's sub URLs.
  */
