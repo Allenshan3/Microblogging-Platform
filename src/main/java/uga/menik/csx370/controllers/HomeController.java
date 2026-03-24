@@ -92,10 +92,9 @@ public class HomeController {
                 mv.addObject("errorMessage", "Unable to load post");
             }
         }
-        mv.addObject("posts", posts);
 
-        String errorMessage = error;
-        mv.addObject("errorMessage", errorMessage);
+        mv.addObject("posts", posts);
+        mv.addObject("errorMessage", error);
 
         if (posts.isEmpty()) {
             mv.addObject("isNoContent", true);

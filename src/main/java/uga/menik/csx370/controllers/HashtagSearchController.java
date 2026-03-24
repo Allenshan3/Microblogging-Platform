@@ -72,8 +72,8 @@ public class HashtagSearchController {
 
         try (Connection conn = dataSource.getConnection();
                 PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, Integer.parseInt(currentUserId)); 
-            pstmt.setInt(2, Integer.parseInt(currentUserId)); 
+            pstmt.setInt(1, Integer.parseInt(currentUserId));
+            pstmt.setInt(2, Integer.parseInt(currentUserId));
             for (int i = 0; i < tags.length; i++) {
                 pstmt.setString(i + 3, tags[i].replace("#", "").toLowerCase());
             }
@@ -114,5 +114,4 @@ public class HashtagSearchController {
 
         return mv;
     }
-
 }
