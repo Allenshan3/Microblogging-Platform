@@ -28,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.ModelAndView;
 
 import uga.menik.csx370.models.Post;
+import uga.menik.csx370.models.Comment;
 import uga.menik.csx370.models.User;
 import uga.menik.csx370.services.UserService;
 
@@ -64,6 +65,7 @@ public class PostController {
         ModelAndView mv = new ModelAndView("posts_page");
 
         List<Post> posts = new ArrayList<>();
+        List<Comment> comments = new ArrayList<>();
 
         if (userService.isAuthenticated()) {
             String userId = userService.getLoggedInUser().getUserId();
@@ -100,11 +102,33 @@ public class PostController {
                 } catch (SQLException e) {
                     e.printStackTrace();
                 }
+
+                String sql2 = "SELECT c.postId, c.content, " +
+                    "DATE_FORMAT(c.commentDate, '%b %d, %Y, %h:%i %p') AS commentDate, " +
+                    "u.userId, u.firstName, u.lastName " +
+                    "FROM post_comment c JOIN user u ON c.userId = u.userId WHERE c.postId = ?";
+
+                try (PreparedStatement statement = connection.prepareStatement(sql2)) {
+                    // String userId = userService.getLoggedInUser().getUserId();
+                    statement.setInt(1, Integer.parseInt(postId));
+
+                    try (ResultSet result = statement.executeQuery()) {
+                        while (result.next()) {
+                        User user = new User(result.getString("userId"), result.getString("firstName"), result.getString("lastName"));
+                        String dateFormat = result.getString("commentDate");
+                        Comment comment = new Comment(result.getString("postId"), result.getString("content"), dateFormat, user);
+                        comments.add(comment);
+                     }
+                    }
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
             } catch (SQLException e) {
                 e.printStackTrace();
             }
         }
         mv.addObject("posts", posts); 
+        mv.addObject("comments", comments); 
                         
 
         // Following line populates sample data.
