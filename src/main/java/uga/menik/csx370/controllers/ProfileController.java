@@ -5,12 +5,13 @@ This is a project developed by Dr. Menik to give the students an opportunity to 
 */
 package uga.menik.csx370.controllers;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.List;
 
-import java.sql.PreparedStatement;
-import java.sql.Connection;
 import javax.sql.DataSource;
-import java.sql.ResultSet;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -20,10 +21,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.ModelAndView;
 
 import uga.menik.csx370.models.Post;
-import uga.menik.csx370.services.UserService;
 import uga.menik.csx370.models.User;
-import uga.menik.csx370.utility.Utility;
-import java.util.ArrayList;
+import uga.menik.csx370.services.UserService;
 
 /**
  * Handles /profile URL and its sub URLs.
@@ -67,26 +66,44 @@ public class ProfileController {
         System.out.println("User is attempting to view profile: " + userId);
         ModelAndView mv = new ModelAndView("posts_page");
         List<Post> posts = new ArrayList<>();
+        List<User> userSuggestion = new ArrayList<>();
+
 
         final String sql = """
         SELECT p.postId, p.userId, p.content, p.postDate,
         (SELECT COUNT(ph.userId) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
         (SELECT COUNT(pc.commentId) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
         u.firstName, u.lastName,
-        EXISTS (SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = " + userService.getLoggedInUser().getUserId() + ") AS isHearted,
-        EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = " + userService.getLoggedInUser().getUserId() + ") AS isBookmarked
+        EXISTS (SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = ?) AS isHearted,
+        EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = ?) AS isBookmarked
         FROM posts p
-        JOIN user u ON p.userId = u.userId AND p.userId = ?
+        JOIN user u ON p.userId = u.userId
+        WHERE p.userId = ?
         ORDER BY p.postDate DESC;
         """;
 
-        try (
-            Connection conn = dataSource.getConnection();
-            PreparedStatement pstmt = conn.prepareStatement(sql)
-        ) {
-            pstmt.setString(1, userId);
+        try (Connection conn = dataSource.getConnection()) {
+            // PreparedStatement pstmt = conn.prepareStatement(sql)
 
-            try (ResultSet rs = pstmt.executeQuery()) {
+
+            if (!userId.equals(userService.getLoggedInUser().getUserId())) {
+                String insertViewSQL = "INSERT INTO profile_views (viewerId, accountId) VALUES (?, ?)";
+                try (PreparedStatement statement = conn.prepareStatement(insertViewSQL)) {
+                    statement.setInt(1, Integer.parseInt(userService.getLoggedInUser().getUserId()));
+                    statement.setInt(2, Integer.parseInt(userId));
+                    statement.executeUpdate();
+                } 
+            } 
+            
+            try (PreparedStatement PrepStatement = conn.prepareStatement(sql)) {
+                PrepStatement.setInt(1, Integer.parseInt(userService.getLoggedInUser().getUserId()));
+                PrepStatement.setInt(2, Integer.parseInt(userService.getLoggedInUser().getUserId()));
+                PrepStatement.setInt(3, Integer.parseInt(userId));
+
+            // PrepStatement.setString(1, userId);
+
+
+            try (ResultSet rs = PrepStatement.executeQuery()) {
                 while (rs.next()) {
                     posts.add(new Post(
                             rs.getString("postId"),
@@ -104,11 +121,51 @@ public class ProfileController {
                     ));
                 }
             }
-        } catch (Exception e) {
-            mv.addObject("errorMessage", e.getMessage());
-            e.printStackTrace();
-        }
+        } 
 
+
+        //to get view count 
+        if (userId.equals(userService.getLoggedInUser().getUserId())) {
+            try (PreparedStatement pstmts = conn.prepareStatement(
+             "SELECT COUNT(*) AS viewCount FROM profile_views WHERE accountId = ?")) {
+                pstmts.setInt(1, Integer.parseInt(userId));
+                try (ResultSet rs = pstmts.executeQuery()) {
+                    if (rs.next()) {
+                        int viewCount = rs.getInt("viewCount");
+                        mv.addObject("viewCount", viewCount);
+                    } 
+                } 
+            } 
+
+
+        // if (userService.getLoggedInUser().getUserId().equals(userId)) {
+            String SuggestionSQL = """
+                SELECT DISTINCT u.userId, u.firstName, u.lastName
+                FROM user u JOIN profile_views pv ON u.userId = pv.viewerId
+                WHERE pv.accountId = ? AND u.userId != ? AND u.userId NOT IN ( SELECT following FROM following WHERE follower = ? )
+                LIMIT 6
+                """;
+            try (PreparedStatement SuggestionStatement = conn.prepareStatement(SuggestionSQL)) {
+                SuggestionStatement.setInt(1, Integer.parseInt(userId));
+                SuggestionStatement.setInt(2, Integer.parseInt(userId));
+                SuggestionStatement.setInt(3, Integer.parseInt(userId));
+                try (ResultSet rs = SuggestionStatement.executeQuery()) {
+                    while (rs.next()) {
+                        userSuggestion.add(new User(rs.getString("userId"), rs.getString("firstName"), rs.getString("lastName")));
+                    } 
+                } 
+
+            }
+
+
+            mv.addObject("userSuggestion", userSuggestion);
+        } 
+
+
+    } catch (Exception e) {
+        e.printStackTrace();
+    } // try
+        
         mv.addObject("posts", posts);
 
         if (posts.size() == 0) {
@@ -118,3 +175,5 @@ public class ProfileController {
         return mv;
     }
 }
+
+

@@ -213,3 +213,19 @@ nav a:hover {
 .link {
     margin-left: 16pt;
 }
+
+.profile-stats{
+    padding: 8pt 16pt;
+    background-color: var(--box-color);
+    border: 0.8pt solid var(--frame-color);
+    border-radius: 4pt;
+    margin-top: 16pt;
+    color: var(--action-item-color);
+}
+.container.framed .profile-stats {
+    margin-top: 0;
+}
+.profile-stats .view-count {
+    font-weight: bold;
+    color: var(--action-item-color);
+}
