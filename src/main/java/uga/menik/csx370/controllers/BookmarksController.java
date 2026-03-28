@@ -28,8 +28,8 @@ import uga.menik.csx370.services.UserService;
 /**
  * Handles /bookmarks and its sub URLs.
  * No other URLs at this point.
- * 
- * Learn more about @Controller here: 
+ *
+ * Learn more about @Controller here:
  * https://docs.spring.io/spring-framework/reference/web/webmvc/mvc-controller.html
  */
 @Controller
@@ -57,7 +57,7 @@ public class BookmarksController {
 
         String currentUserId = userService.getLoggedInUser().getUserId();
         List<Post> posts = new ArrayList<>();
-        
+
         final String sql = """
             SELECT p.postId,
                    p.content,
@@ -81,7 +81,7 @@ public class BookmarksController {
 
                 pstmt.setString(1, currentUserId);
                 pstmt.setString(2, currentUserId);
-                
+
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
                         System.out.println("DEBUG: Found bookmarked postId=" + rs.getInt("postId"));
@@ -92,11 +92,11 @@ public class BookmarksController {
                         int commentCount = rs.getInt("commentsCount");
                         boolean isHearted = rs.getBoolean("isHearted");
                         boolean isBookmarked = true; // Since we are fetching bookmarked posts, this will always be true.
-                        User user = new User(rs.getString("userId"), 
-                                            rs.getString("firstName"), 
+                        User user = new User(rs.getString("userId"),
+                                            rs.getString("firstName"),
                                             rs.getString("lastName"));
-                        posts.add(new Post(postID, content, postDate, user, heartCount, 
-                        commentCount, isHearted, isBookmarked));    
+                        posts.add(new Post(postID, content, postDate, user, heartCount,
+                        commentCount, isHearted, isBookmarked));
                     }
                 }
             } catch (SQLException e) {
@@ -106,7 +106,7 @@ public class BookmarksController {
             }
         mv.addObject("posts", posts);
 
-    
+
         // If an error occured, you can set the following property with the
         // error message to show the error message to the user.
         // String errorMessage = "Some error occured!";
@@ -120,5 +120,4 @@ public class BookmarksController {
 
         return mv;
     }
-    
 }

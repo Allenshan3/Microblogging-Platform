@@ -30,7 +30,7 @@ public class LoginController {
     private final UserService userService;
 
     /**
-     * See notes in AuthInterceptor.java regarding how this works 
+     * See notes in AuthInterceptor.java regarding how this works
      * through dependency injection and inversion of control.
      */
     @Autowired
@@ -40,7 +40,7 @@ public class LoginController {
 
     /**
      * This handles serving the login page at /login URL.
-     * 
+     *
      * Note that this accepts a URL parameter called error.
      * The value to this parameter can be shown to the user as an error message.
      * See notes in HashtagSearchController.java regarding URL parameters.
