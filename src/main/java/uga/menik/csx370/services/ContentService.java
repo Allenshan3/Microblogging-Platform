@@ -237,7 +237,6 @@ public class ContentService {
         try (Connection connection = dataSource.getConnection()) {
             String sql = isAdd
                 ? "INSERT INTO post_heart (postId, userId) VALUES (?, ?)"
-                //: "DELETE FROM post_heart WHERE postId = ? AND userId = ?";
                 : "DELETE FROM post_heart WHERE (postId, userId) = (?, ?);";
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setString(1, postId);

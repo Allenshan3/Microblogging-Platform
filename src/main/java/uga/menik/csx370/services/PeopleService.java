@@ -77,17 +77,25 @@ public class PeopleService {
     }
 
     /**
-     * This function should query and return all users that 
-     * are followable. The list should not contain the user 
+     * This function should query and return all users that
+     * are followable. The list should not contain the user
      * with id userIdToExclude.
      */
     public List<FollowableUser> getFollowableUsers(String userIdToExclude) throws SQLException {
         final String sql = """
-           select userId, firstName, lastName,
-                date_followed is not null as isFollowed
-            from user
-            left join following f on f.following = userId and f.follower = ?
-            where userId != ?; 
+        with last_post_dates as (
+            select userId, max(postDate) as lastPostDate
+            from posts
+            group by userId
+        )
+        select
+            user.userId, firstName, lastName,
+            DATE_FORMAT(lpd.lastPostDate, '%b %d, %Y, %h:%i %p') AS lastPostDate,
+            date_followed is not null as isFollowed
+        from user
+        left join last_post_dates lpd on lpd.userId = user.userId
+        left join following f on f.following = user.userId and f.follower = ?
+        where user.userId != ?;
         """;
 
         List<FollowableUser> buf = new ArrayList<>();
@@ -101,12 +109,17 @@ public class PeopleService {
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
+                    var lastActiveDate = rs.getString("lastPostDate");
+                    if (lastActiveDate == null) {
+                        lastActiveDate = "Unknown";
+                    }
+
                     buf.add(new FollowableUser(
                             rs.getString("userId"),
                             rs.getString("firstName"),
                             rs.getString("lastName"),
                             rs.getBoolean("isFollowed"),
-                            "Unknown"
+                            lastActiveDate
                     ));
                 }
             }

@@ -124,12 +124,23 @@ INSERT INTO following (follower, following, date_followed) VALUES (?, ?, ?);
 -- URL PATH: http://localhost:8081/people
 DELETE FROM following WHERE follower = ? AND following = ? limit 1;
 
--- This SQL query retrieves all followable users (users that aren't being followed by the current logged in user)
+-- This SQL query retrieves all followable users (users that aren't being followed by
+-- the current logged in user), as well as their last active dates.
+--
 -- URL PATH: http://localhost:8081/people
-SELECT userId, firstName, lastName, date_followed is not null as isFollowed
+WITH last_post_dates AS (
+    SELECT userId, MAX(postDate) AS lastPostDate
+    FROM posts
+    GROUP BY userId
+)
+SELECT
+    user.userId, firstName, lastName,
+    DATE_FORMAT(lpd.lastPostDate, '%b %d, %Y, %h:%i %p') AS lastPostDate,
+    date_followed IS NOT NULL AS isFollowed
 FROM user
-LEFT JOIN following f ON f.following = userId
-WHERE userId != ?;
+LEFT JOIN last_post_dates lpd ON lpd.userId = user.userId
+LEFT JOIN following f ON f.following = user.userId AND f.follower = ?
+WHERE user.userId != ?;
 
 -- This SQL query retrieves userId, username, password, firstname, and last name.
 -- URL PATH: http://localhost:8081/login
