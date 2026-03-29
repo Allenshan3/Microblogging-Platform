@@ -11,6 +11,9 @@ Contributors and work completed:
 
 - Allen Chiu
 - Allen Shan
+  - Display the number of comments and likes in the post
+  - display the date that the post created in the given format
+  - Implemented non-trivial feature: logged in user's profile views count and a list of follow suggestions
 - Elijah Varghese
 - Jaqueline Aguirre
 - Keira Inks
