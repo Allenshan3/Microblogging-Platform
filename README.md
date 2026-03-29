@@ -10,6 +10,9 @@ Group: ugrd-17
 Contributors and work completed:
 
 - Allen Chiu
+  - Create post
+  - Search for post with hashtag(s)
+  - dml.sql file
 - Allen Shan
   - Display the number of comments and likes in the post
   - display the date that the post created in the given format
