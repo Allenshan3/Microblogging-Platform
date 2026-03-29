@@ -11,17 +11,26 @@ This is a project developed by Dr. Menik to give the students an opportunity to 
 
     {{> fragments/top_bar}}
 
+    <div class = "profile-stats" >
+
     {{#viewCount}}
-        <div class = "views">
-        Views: <span class = "viewCount">{{viewCount}}</span>
+        <div class = "views" style = "font-size: 12pt;">
+        <span style="font-weight: bold;">Profile Views:</span>
+        <span class = "viewCount">{{viewCount}}</span>
         </div>
     {{/viewCount}}
+
+    <div style="margin-top: 5pt; font-weight: bold;">
+        Follow Suggestions:
+    </div>
 
     {{#userSuggestion}}
         <div>
             <a href="/profile/{{userId}}">{{firstName}} {{lastName}}</a>
         </div>
     {{/userSuggestion}}
+
+    </div>
 
     {{> fragments/no_content_message}}
 

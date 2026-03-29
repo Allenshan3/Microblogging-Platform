@@ -221,6 +221,12 @@ nav a:hover {
     border-radius: 4pt;
     margin-top: 16pt;
     color: var(--action-item-color);
+    display: flex;
+    flex-direction: column;
+    /* justify-content: center; */
+    align-items: center;
+    margin-left: auto;
+    margin-right: auto;
 }
 .container.framed .profile-stats {
     margin-top: 0;
@@ -228,4 +234,7 @@ nav a:hover {
 .profile-stats .view-count {
     font-weight: bold;
     color: var(--action-item-color);
+}
+.views {
+    font-size: 0.9em;
 }
