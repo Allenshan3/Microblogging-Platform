@@ -5,19 +5,10 @@ This is a project developed by Dr. Menik to give the students an opportunity to 
 */
 package uga.menik.csx370.controllers;
 
-import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-
-import javax.sql.DataSource;
-
-import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,6 +22,7 @@ import uga.menik.csx370.models.Comment;
 import uga.menik.csx370.models.Post;
 import uga.menik.csx370.models.User;
 import uga.menik.csx370.services.UserService;
+import uga.menik.csx370.services.ContentService;
 
 
 /**
@@ -39,12 +31,12 @@ import uga.menik.csx370.services.UserService;
 @Controller
 @RequestMapping("/post")
 public class PostController {
-    private final DataSource dataSource;
     private final UserService userService;
+    private final ContentService contentService;
 
-    public PostController(DataSource dataSource, UserService userService) {
-        this.dataSource = dataSource;
+    public PostController(ContentService contentService, UserService userService) {
         this.userService = userService;
+        this.contentService = contentService;
     }
 
     /**
@@ -64,82 +56,31 @@ public class PostController {
     ) {
         ModelAndView mv = new ModelAndView("posts_page");
 
-        List<Post> posts = new ArrayList<>();
-        List<Comment> comments = new ArrayList<>();
-
         if (!userService.isAuthenticated()) {
             return mv;
         }
 
-        String userId = userService.getLoggedInUser().getUserId();
+        List<Post> posts = new ArrayList<>();
+        List<Comment> comments;
+        String myUserId = userService.getLoggedInUser().getUserId();
 
-        try (Connection connection = dataSource.getConnection()) {
+        try {
+            posts.add(this.contentService.getPostById(postId, myUserId));
+            comments = this.contentService.getPostComments(postId);
 
-            final String sql = """
-            SELECT p.postId, p.content,
-            DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
-            u.userId, u.firstName, u.lastName,
-            (SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
-            (SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
-            EXISTS (SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = ?) AS isHearted,
-            EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = ?) AS isBookmarked
-            FROM posts p JOIN user u ON p.userId = u.userId WHERE p.postId = ?;
-            """;
+            mv.addObject("posts", posts);
+            mv.addObject("comments", comments);
 
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setInt(1, Integer.parseInt(userId));
-                statement.setInt(2, Integer.parseInt(userId));
-                statement.setInt(3, Integer.parseInt(postId));
-
-                try (ResultSet result = statement.executeQuery()) {
-                    if (result.next()) {
-                        User user = new User(result.getString("userId"), result.getString("firstName"), result.getString("lastName"));
-                        String dateFormat = result.getString("postDate");
-                        Post post = new Post(
-                            result.getString("postId"), result.getString("content"),
-                            dateFormat, user,
-                            result.getInt("heartsCount"),
-                            result.getInt("commentsCount"),
-                            result.getBoolean("isHearted"),
-                            result.getBoolean("isBookmarked")
-                        );
-                        posts.add(post);
-                        post.setIsShowComents(true);
-                    }
-                }
+            if (posts.size() == 0) {
+                mv.addObject("isNoContent", true);
             }
-
-            final String sql2 = """
-            SELECT c.postId, c.content,
-            DATE_FORMAT(c.commentDate, '%b %d, %Y, %h:%i %p') AS commentDate,
-            u.userId, u.firstName, u.lastName
-            FROM post_comment c JOIN user u ON c.userId = u.userId WHERE c.postId = ?
-            """;
-
-            try (PreparedStatement statement = connection.prepareStatement(sql2)) {
-                statement.setInt(1, Integer.parseInt(postId));
-
-                try (ResultSet result = statement.executeQuery()) {
-                    while (result.next()) {
-                        User user = new User(result.getString("userId"), result.getString("firstName"), result.getString("lastName"));
-                        String dateFormat = result.getString("commentDate");
-                        Comment comment = new Comment(result.getString("postId"), result.getString("content"), dateFormat, user);
-                        comments.add(comment);
-                    }
-                }
-            }
-        } catch (SQLException e) {
+        } catch (Exception e) {
             error += e.getMessage();
             e.printStackTrace();
-        }
-
-        mv.addObject("posts", posts);
-        mv.addObject("comments", comments);
-        mv.addObject("errorMessage", error);
-
-        if (posts.size() == 0) {
             mv.addObject("isNoContent", true);
         }
+
+        mv.addObject("errorMessage", error);
 
         return mv;
     }
@@ -155,32 +96,19 @@ public class PostController {
         @PathVariable("postId") String postId,
         @RequestParam(name = "comment") String comment
     ) {
-        String loggedInUserId = userService.getLoggedInUser().getUserId();
-        if (loggedInUserId.isEmpty()) {
+        String myUserId = userService.getLoggedInUser().getUserId();
+        if (myUserId.isEmpty()) {
             return "redirect:/login";
         }
 
-        try (Connection connection = dataSource.getConnection()) {
-            String sql = "INSERT INTO post_comment (postId, userId, content) VALUES (?, ?, ?)";
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setInt(1, Integer.parseInt(postId));
-                statement.setInt(2, Integer.parseInt(loggedInUserId));
-                statement.setString(3, comment);
-                statement.executeUpdate();
-            }
-        } catch (SQLException e) {
+        try {
+            this.contentService.addComment(myUserId, postId, comment);
+            return "redirect:/post/" + postId;
+        } catch (Exception e) {
             e.printStackTrace();
-            String message = URLEncoder.encode("Failed to post the comment. Please try again.", StandardCharsets.UTF_8);
+            String message = URLEncoder.encode("Failed to post the comment. Try again or else.", StandardCharsets.UTF_8);
             return "redirect:/post/" + postId + "?error=" + message;
         }
-
-        // Redirect the user if the comment adding is a success.
-        // return "redirect:/post/" + postId;
-
-        // Redirect the user with an error message if there was an error.
-        // String message = URLEncoder.encode("Failed to post the comment. Please try again.",
-        //         StandardCharsets.UTF_8);
-        return "redirect:/post/" + postId;
     }
 
     /**
@@ -190,33 +118,23 @@ public class PostController {
      * get type form submissions and how path variables work.
      */
     @GetMapping("/{postId}/heart/{isAdd}")
-    public String addOrRemoveHeart(@PathVariable("postId") String postId,
-            @PathVariable("isAdd") Boolean isAdd) {
-        System.out.println("The user is attempting add or remove a heart:");
-        System.out.println("\tpostId: " + postId);
-        System.out.println("\tisAdd: " + isAdd);
-
-
-        if (userService.isAuthenticated()) {
-            String userId = userService.getLoggedInUser().getUserId();
-            try (Connection connection = dataSource.getConnection()) {
-                String sql = isAdd ? "INSERT INTO post_heart (postId, userId) VALUES (?, ?)" : "DELETE FROM post_heart WHERE postId = ? AND userId = ?";
-                try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                    statement.setInt(1, Integer.parseInt(postId));
-                    statement.setInt(2, Integer.parseInt(userId));
-                    statement.executeUpdate();
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-                String message = URLEncoder.encode("Failed to (un)like the post. Please try again.", StandardCharsets.UTF_8);
-                return "redirect:/post/" + postId + "?error=" + message;
-            }
-
-            return "redirect:/post/" + postId;
-        } else {
-            String message = URLEncoder.encode("Log in to (un)heart a post.",
-            StandardCharsets.UTF_8);
+    public String addOrRemoveHeart(
+        @PathVariable("postId") String postId,
+        @PathVariable("isAdd") Boolean isAdd
+    ) {
+        if (!userService.isAuthenticated()) {
+            String message = URLEncoder.encode("Log in to (un)heart a post.", StandardCharsets.UTF_8);
             return "redirect:/login?error=" + message;
+        } 
+
+        String myUserId = userService.getLoggedInUser().getUserId();
+        try {
+            this.contentService.setHeart(myUserId, postId, isAdd);
+            return "redirect:/post/" + postId;
+        } catch (Exception e) {
+            e.printStackTrace();
+            String message = URLEncoder.encode("Failed to (un)like the post. Please try again.", StandardCharsets.UTF_8);
+            return "redirect:/post/" + postId + "?error=" + message;
         }
     }
 
@@ -227,34 +145,23 @@ public class PostController {
      * get type form submissions.
      */
     @GetMapping("/{postId}/bookmark/{isAdd}")
-    public String addOrRemoveBookmark(@PathVariable("postId") String postId,
-            @PathVariable("isAdd") Boolean isAdd,
-            HttpServletRequest request) {
-        System.out.println("The user is attempting add or remove a bookmark:");
-        System.out.println("\tpostId: " + postId);
-        System.out.println("\tisAdd: " + isAdd);
-
-        if (userService.isAuthenticated()) {
-            String userId = userService.getLoggedInUser().getUserId();
-            try (Connection connection = dataSource.getConnection()) {
-                String sql = isAdd ? "INSERT INTO post_bookmark (postId, userId) VALUES (?, ?)" : "DELETE FROM post_bookmark WHERE postId = ? AND userId = ?";
-
-                try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                    statement.setInt(1, Integer.parseInt(postId));
-                    statement.setInt(2, Integer.parseInt(userId));
-                    statement.executeUpdate();
-                }
-            } catch (SQLException e) {
-                e.printStackTrace();
-                String message = URLEncoder.encode("Failed to (un)bookmark the post. Please try again.",
-                StandardCharsets.UTF_8);
-                return "redirect:/post/" + postId + "?error=" + message;
-                }
-                return "redirect:/post/" + postId;
-        } else {
-            String message = URLEncoder.encode("Log in to (un)bookmark a post.",
-            StandardCharsets.UTF_8);
+    public String addOrRemoveBookmark(
+        @PathVariable("postId") String postId,
+        @PathVariable("isAdd") Boolean isAdd
+    ) {
+        if (!userService.isAuthenticated()) {
+            String message = URLEncoder.encode("Log in to (un)bookmark a post.", StandardCharsets.UTF_8);
             return "redirect:/login?error=" + message;
+        }
+
+        String myUserId = userService.getLoggedInUser().getUserId();
+        try {
+            this.contentService.setBookmark(myUserId, postId, isAdd);
+            return "redirect:/post/" + postId;
+        } catch (Exception e) {
+            e.printStackTrace();
+            String message = URLEncoder.encode("Failed to (un)bookmark the post. Please try again.", StandardCharsets.UTF_8);
+            return "redirect:/post/" + postId + "?error=" + message;
         }
     }
 }

@@ -84,7 +84,6 @@ public class BookmarksController {
 
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
-                        System.out.println("DEBUG: Found bookmarked postId=" + rs.getInt("postId"));
                         String postID = String.valueOf(rs.getInt("postId"));
                         String content = rs.getString("content");
                         String postDate = rs.getString("postDate");

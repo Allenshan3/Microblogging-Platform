@@ -5,13 +5,13 @@ This is a project developed by Dr. Menik to give the students an opportunity to 
 */
 package uga.menik.csx370.controllers;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
-
-import javax.sql.DataSource;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -23,6 +23,9 @@ import org.springframework.web.servlet.ModelAndView;
 import uga.menik.csx370.models.Post;
 import uga.menik.csx370.models.User;
 import uga.menik.csx370.services.UserService;
+import uga.menik.csx370.services.ContentService;
+import uga.menik.csx370.services.ContentService.ProfileStats;
+import java.util.ArrayList;
 
 /**
  * Handles /profile URL and its sub URLs.
@@ -30,19 +33,17 @@ import uga.menik.csx370.services.UserService;
 @Controller
 @RequestMapping("/profile")
 public class ProfileController {
-
-    // UserService has user login and registration related functions.
     private final UserService userService;
-    private DataSource dataSource;
+    private final ContentService contentService;
 
     /**
      * See notes in AuthInterceptor.java regarding how this works
      * through dependency injection and inversion of control.
      */
     @Autowired
-    public ProfileController(UserService userService, DataSource datasource) {
+    public ProfileController(UserService userService, ContentService contentService) {
         this.userService = userService;
-        this.dataSource = datasource;
+        this.contentService = contentService;
     }
 
     /**
@@ -51,7 +52,6 @@ public class ProfileController {
      */
     @GetMapping
     public ModelAndView profileOfLoggedInUser() {
-        System.out.println("User is attempting to view profile of the logged in user.");
         return profileOfSpecificUser(userService.getLoggedInUser().getUserId());
     }
 
@@ -63,113 +63,31 @@ public class ProfileController {
      */
     @GetMapping("/{userId}")
     public ModelAndView profileOfSpecificUser(@PathVariable("userId") String userId) {
-        System.out.println("User is attempting to view profile: " + userId);
         ModelAndView mv = new ModelAndView("posts_page");
-        List<Post> posts = new ArrayList<>();
-        List<User> userSuggestion = new ArrayList<>();
 
+        if (!userService.isAuthenticated()) {
+            return mv;
+        }
+        String myUserId = userService.getLoggedInUser().getUserId();
 
-        final String sql = """
-        SELECT p.postId, p.userId, p.content, DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
-        (SELECT COUNT(ph.userId) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
-        (SELECT COUNT(pc.commentId) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
-        u.firstName, u.lastName,
-        EXISTS (SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = ?) AS isHearted,
-        EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = ?) AS isBookmarked
-        FROM posts p
-        JOIN user u ON p.userId = u.userId
-        WHERE p.userId = ?
-        ORDER BY p.postDate DESC;
-        """;
+        try {
+            this.contentService.recordProfileView(userId, myUserId);
+            List<Post> posts = this.contentService.getUserPosts(userId, this.userService.getLoggedInUser().getUserId());
+            mv.addObject("posts", posts);
 
-        try (Connection conn = dataSource.getConnection()) {
-            // PreparedStatement pstmt = conn.prepareStatement(sql)
-
-
-            if (!userId.equals(userService.getLoggedInUser().getUserId())) {
-                String insertViewSQL = "INSERT INTO profile_views (viewerId, accountId) VALUES (?, ?)";
-                try (PreparedStatement statement = conn.prepareStatement(insertViewSQL)) {
-                    statement.setInt(1, Integer.parseInt(userService.getLoggedInUser().getUserId()));
-                    statement.setInt(2, Integer.parseInt(userId));
-                    statement.executeUpdate();
-                } 
-            } 
-            
-            try (PreparedStatement PrepStatement = conn.prepareStatement(sql)) {
-                PrepStatement.setInt(1, Integer.parseInt(userService.getLoggedInUser().getUserId()));
-                PrepStatement.setInt(2, Integer.parseInt(userService.getLoggedInUser().getUserId()));
-                PrepStatement.setInt(3, Integer.parseInt(userId));
-
-            // PrepStatement.setString(1, userId);
-
-
-            try (ResultSet rs = PrepStatement.executeQuery()) {
-                while (rs.next()) {
-                    posts.add(new Post(
-                            rs.getString("postId"),
-                            rs.getString("content"),
-                            rs.getString("postDate"),
-                            new User(
-                                rs.getString("userId"),
-                                rs.getString("firstName"),
-                                rs.getString("lastName")
-                            ),
-                            rs.getInt("heartsCount"),
-                            rs.getInt("commentsCount"),
-                            rs.getBoolean("isHearted"),
-                            rs.getBoolean("isBookmarked")
-                    ));
-                }
-            }
-        } 
-
-
-        //to get view count 
-        if (userId.equals(userService.getLoggedInUser().getUserId())) {
-            try (PreparedStatement pstmts = conn.prepareStatement(
-             "SELECT COUNT(*) AS viewCount FROM profile_views WHERE accountId = ?")) {
-                pstmts.setInt(1, Integer.parseInt(userId));
-                try (ResultSet rs = pstmts.executeQuery()) {
-                    if (rs.next()) {
-                        int viewCount = rs.getInt("viewCount");
-                        mv.addObject("viewCount", viewCount);
-                    } 
-                } 
-            } 
-
-
-        // if (userService.getLoggedInUser().getUserId().equals(userId)) {
-            String SuggestionSQL = """
-                SELECT DISTINCT u.userId, u.firstName, u.lastName
-                FROM user u JOIN profile_views pv ON u.userId = pv.viewerId
-                WHERE pv.accountId = ? AND u.userId != ? AND u.userId NOT IN ( SELECT following FROM following WHERE follower = ? )
-                LIMIT 6
-                """;
-            try (PreparedStatement SuggestionStatement = conn.prepareStatement(SuggestionSQL)) {
-                SuggestionStatement.setInt(1, Integer.parseInt(userId));
-                SuggestionStatement.setInt(2, Integer.parseInt(userId));
-                SuggestionStatement.setInt(3, Integer.parseInt(userId));
-                try (ResultSet rs = SuggestionStatement.executeQuery()) {
-                    while (rs.next()) {
-                        userSuggestion.add(new User(rs.getString("userId"), rs.getString("firstName"), rs.getString("lastName")));
-                    } 
-                } 
-
+            if (posts.size() == 0) {
+                mv.addObject("isNoContent", true);
             }
 
-
-            mv.addObject("userSuggestion", userSuggestion);
-        } 
-
-
-    } catch (Exception e) {
-        e.printStackTrace();
-    } // try
-        
-        mv.addObject("posts", posts);
-
-        if (posts.size() == 0) {
-            mv.addObject("isNoContent", true);
+            if (userId.equals(myUserId)) {
+                var stats = this.contentService.getProfileStats(userId);
+                mv.addObject("viewCount", stats.views());
+                mv.addObject("userSuggestion", stats.followSuggestions());
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            String error = "Sorry, this profile could not be loaded. Try not to try again.";
+            mv.addObject("errorMessage", error);
         }
 
         return mv;
