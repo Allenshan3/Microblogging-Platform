@@ -1,7 +1,7 @@
 -- Add SQL queries and DML statements into here 
 
 -- This SQL query retrieves bookmarked posts for the currently logged in user when they are on the bookmarks page. 
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: http://localhost:8081/bookmarks
 SELECT p.postId,
        p.content,
        DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
@@ -19,7 +19,7 @@ WHERE pb.userId = ?
 ORDER BY p.postDate DESC
 
 -- This SQL query retrieves posts with hashtags matching the hashtags (h.tag) inputted in the search bar.
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: 
 SELECT DISTINCT p.*, u.userId, u.firstName, u.lastName,
     EXISTS(SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = ?) as isHearted,
     EXISTS(SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = ?) as isBookmarked
@@ -31,7 +31,7 @@ WHERE h.tag IN (?)
 ORDER BY p.postDate DESC
 
 -- This SQL query retrieves posts created by users the current logged in user is following. This is for the home page. 
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: http://localhost:8081/
 SELECT p.postId, p.content, p.postDate,
 u.userId, u.firstName, u.lastName,
 (SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
@@ -47,29 +47,29 @@ WHERE f.follower = ?
 ORDER BY p.postDate DESC
 
 -- This DML statement creates (inserts) a post into the database when the user creates a post on the home page. 
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: http://localhost:8081/
 INSERT INTO posts (userId, content) VALUES (?, ?)
 
 -- This DML statement inserts a hashtag inside a post into the database when a post is created successfully. This is used on the
 -- home page when creating a new post.
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: http://localhost:8081/
 INSERT IGNORE INTO Hashtag (tag) VALUES (?)  
   
 -- This SQL query retrieves the hashtagId that is associated with the hashtag (tag). The returned data (hashtagId) of this query is used 
 -- in the DML statement below to to associate a post with its hashtag(s) if the post contains a hastag(s). This is used on the home 
 -- page when creating a new post. 
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: http://localhost:8081/
 SELECT hashtagId FROM Hashtag WHERE tag = ?
 
 -- This DML statement inserts a new tuple with the new hastag's Id and its corresponding post(s)'s Id. This is used to associate
 -- a post with its hashtag(s) if the post contains a hastag(s). This is used when searching for posts with a hashtag(s). 
 -- This is used on the home page when creating a new post.
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: http://localhost:8081/
 INSERT INTO PostHashtag (postId, hashtagId) VALUES (?, ?)
 
 -- This SQL query retrieves the post (post, post content, number of likes, bookmarked?, and number of comments). This is used 
 -- when viewing a post. 
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: 
 SELECT p.postId, p.content,
 DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
 u.userId, u.firstName, u.lastName,
@@ -80,34 +80,34 @@ EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId 
 FROM posts p JOIN user u ON p.userId = u.userId WHERE p.postId = ?;
 
 -- This SQL query retrieves the comments under a post. This is used when viewing a post. 
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH: 
 SELECT c.postId, c.content,
 DATE_FORMAT(c.commentDate, '%b %d, %Y, %h:%i %p') AS commentDate,
 u.userId, u.firstName, u.lastName
 FROM post_comment c JOIN user u ON c.userId = u.userId WHERE c.postId = ?
 
 -- This DML statement creates (inserts) a comment for a post. This is used when viewing a post.
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH:
 INSERT INTO post_comment (postId, userId, content) VALUES (?, ?, ?)
 
 -- This DML statement adds a heart to a post. This is used when viewing a post.
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH:
 INSERT INTO post_heart (postId, userId) VALUES (?, ?)
   
 -- This DML statement removes a heart from a post. This is used when viewing a post.
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH:
 DELETE FROM post_heart WHERE postId = ? AND userId = ?
 
 -- This DML statement adds a bookmark to a post. This is used when viewing a post.
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH:
 INSERT INTO post_bookmark (postId, userId) VALUES (?, ?) 
   
 -- This DML statement removes a bookmark to a post. This is used when viewing a post.
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH:
 DELETE FROM post_bookmark WHERE postId = ? AND userId = ?
   
 -- This SQL query shows posts made by the currently logged in user. This is used on the profile page. 
--- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
+-- URL PATH:
 SELECT p.postId, p.userId, p.content, p.postDate,
 (SELECT COUNT(ph.userId) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
 (SELECT COUNT(pc.commentId) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
@@ -117,3 +117,28 @@ EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId 
 FROM posts p
 JOIN user u ON p.userId = u.userId AND p.userId = ?
 ORDER BY p.postDate DESC;
+
+-- This DML statement is used when a user follows another user. 
+-- URL PATH: 
+INSERT INTO following (follower, following, date_followed) VALUES (?, ?, ?);
+
+-- This DML statement is used when a user unfollows another.
+-- URL PATH: 
+DELETE FROM following WHERE follower = ? AND following = ? limit 1;
+
+-- This SQL query retrieves all followable users (users that aren't being followed by the current logged in user)
+-- URL PATH: 
+SELECT userId, firstName, lastName, date_followed is not null as isFollowed
+FROM user
+LEFT JOIN following f ON f.following = userId
+WHERE userId != ?;
+
+-- This SQL query retrieves userId, username, password, firstname, and last name. 
+-- URL PATH: 
+SELECT * FROM user WHERE username = ?
+
+-- This DML statement creates (inserts) a user in the database. 
+-- URL PATH: 
+INSERT INTO user (username, password, firstName, lastName) VALUES (?, ?, ?, ?)
+
+--NEED TO ADD IN SQL QUERIES AND DML STATEMENTS FROM VIEW FEATURE
