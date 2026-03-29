@@ -82,8 +82,6 @@ create table if not exists PostHashtag (
     PRIMARY KEY (postId, hashtagId),
     FOREIGN KEY (postId) REFERENCES posts(postId) ON DELETE CASCADE,
     FOREIGN KEY (hashtagId) REFERENCES Hashtag(hashtagId) ON DELETE CASCADE
-<<<<<<< HEAD
-<<<<<<< HEAD
 );
 
 -- Tracks comments
@@ -97,13 +95,18 @@ create table if not exists post_comment (
     foreign key (postId) references posts(postId) on delete cascade,
     foreign key (userId) references user(userId) on delete cascade
 );
-=======
-);
->>>>>>> 38d237d78ffbe9f13036ab115e94027752a2ee52
-=======
+
+-- Tracks when a user views someone else's profile.
+create table if not exists profile_views (
+    viewerId int not null,
+    accountId int not null,
+    viewDate datetime default current_timestamp,
+    primary key (viewerId, accountId, viewDate),
+    foreign key (viewerId) references user(userId) on delete cascade,
+    foreign key (accountId) references user(userId) on delete cascade
 );
 
--- Sample data.
+-- Sample data. Password for each user is "abcd"
 INSERT INTO `user`
 VALUES (1,'jmani','$2a$10$RJx1Xv4Y55I/E9da9/EtsO1zSlU7UQ0CAbARNIQtgXphx0Ty/SweC','Jowei','Manikewah'),
        (3,'nikicaga','$2a$10$I.ajFj2RzYiz4dGz9mQyb.FIp6K4Cd0xB6hnh7GuiW7Jv5Im00UOS','Nikolaj','Stojanović'),
@@ -166,5 +169,5 @@ INSERT INTO `PostHashtag` VALUES (2,1), (4,2), (5,3);
 INSERT INTO `following` VALUES (1,3,'2026-03-23 14:07:13'), (3,6,'2026-03-27 15:13:21'), (3,7,'2026-03-27 15:13:21');
 INSERT INTO `post_bookmark` VALUES (5,1), (6,3), (23,3);
 INSERT INTO `post_comment` VALUES (1,8,3,'Hey there','2026-03-23 21:13:25'), (2,6,3,'hello','2026-03-24 17:58:00'), (3,10,3,'spend less on candles','2026-03-27 19:21:24'), (4,10,6,'no','2026-03-27 19:21:44');
-INSERT INTO `post_heart` VALUES (8,3), (10,3), (17,3), (23,3);
->>>>>>> trunk
+INSERT INTO `post_heart` VALUES (29,1),(8,3),(10,3),(17,3),(23,3),(29,3);
+INSERT INTO `profile_views` VALUES (1,3,'2026-03-29 17:30:09'),(1,8,'2026-03-29 17:30:27'),(3,8,'2026-03-29 17:30:23');
