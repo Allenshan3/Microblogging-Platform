@@ -35,3 +35,8 @@ Contributors and work completed:
 
 ## New Feature Implemented
 Describe the new feature you implemented. Make sure to mention how to access it and where to find the code you wrote for it under each of the following parts: UI, controller, service and SQL/schema-additions.
+For our non-trivial feature we added a profile view count for the logged in user and a list of follow suggestions for users to connect with each other. 
+- User Interface: The number of profile view counts and a list of follow suggestions can be accessed when users are logged in and click on the profile tab, and they wil displayed on the top of the profile page. The code can be found in posts_page.mustache under src/main/resources/templates/fragments.
+- Controller: The controller checks whether the userId in the URL is the same as the logged in user's userId. If they match then the controller will get the view count and the follow suggestions. The code can be found in ProfileController.java under src/main/java/uga/menik/csx370/controllers.
+- Service: The service count the number of views based on the controller, calculate the total numbers of records in the profile_views table, and identify a list of users who are not currently being followed. The code can be found in ProfileService.java under src/main/java/uga/menik/csx370/services.
+- SQL / schema-additions: There is a new table called profile_views that records the viewer ID and the user's ID, and the SQL query avoids showing the same user account multiple times in the follow suggestions list. The code for the schema for the table can be found in database_setup.sql, and there are also queries in ProfileService.java for tracking profile views, calculating total views, and filtering users based on who is already being followed. 
