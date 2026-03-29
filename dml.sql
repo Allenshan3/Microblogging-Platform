@@ -1,6 +1,6 @@
--- Add SQL queries into here 
+-- Add SQL queries and DML statements into here 
 
--- This SQL query retrieves bookmarked posts for the currently logged in user. 
+-- This SQL query retrieves bookmarked posts for the currently logged in user when they are on the bookmarks page. 
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT p.postId,
        p.content,
@@ -30,7 +30,7 @@ JOIN Hashtag h ON pht.hashtagId = h.hashtagId
 WHERE h.tag IN (?)
 ORDER BY p.postDate DESC
 
--- This SQL query retrieves posts created by users the current logged in user is following. 
+-- This SQL query retrieves posts created by users the current logged in user is following. This is for the home page. 
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT p.postId, p.content, p.postDate,
 u.userId, u.firstName, u.lastName,
@@ -46,23 +46,29 @@ LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ?
 WHERE f.follower = ?
 ORDER BY p.postDate DESC
 
--- This DML statement creates (inserts) a post into the database. 
+-- This DML statement creates (inserts) a post into the database when the user creates a post on the home page. 
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO posts (userId, content) VALUES (?, ?)
 
--- This DML statement inserts a hashtag inside a post into the database.
+-- This DML statement inserts a hashtag inside a post into the database when a post is created successfully. This is used on the
+-- home page when creating a new post.
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT IGNORE INTO Hashtag (tag) VALUES (?)  
   
--- This SQL query selects the hashtagId that is associated with the hashtag (tag)
+-- This SQL query retrieves the hashtagId that is associated with the hashtag (tag). The returned data (hashtagId) of this query is used 
+-- in the DML statement below to to associate a post with its hashtag(s) if the post contains a hastag(s). This is used on the home 
+-- page when creating a new post. 
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT hashtagId FROM Hashtag WHERE tag = ?
 
--- This DML statement inserts a new tuple with the new hastag's Id and its corresponding post(s)'s Id
+-- This DML statement inserts a new tuple with the new hastag's Id and its corresponding post(s)'s Id. This is used to associate
+-- a post with its hashtag(s) if the post contains a hastag(s). This is used when searching for posts with a hashtag(s). 
+-- This is used on the home page when creating a new post.
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO PostHashtag (postId, hashtagId) VALUES (?, ?)
 
--- PostController Service Query 1 (check this)
+-- This SQL query retrieves the post (post, post content, number of likes, bookmarked?, and number of comments). This is used 
+-- when viewing a post. 
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT p.postId, p.content,
 DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
@@ -73,34 +79,34 @@ EXISTS (SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = ?
 EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = ?) AS isBookmarked
 FROM posts p JOIN user u ON p.userId = u.userId WHERE p.postId = ?;
 
--- PostController Service Query 2 (check this)
+-- This SQL query retrieves the comments under a post. This is used when viewing a post. 
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT c.postId, c.content,
 DATE_FORMAT(c.commentDate, '%b %d, %Y, %h:%i %p') AS commentDate,
 u.userId, u.firstName, u.lastName
 FROM post_comment c JOIN user u ON c.userId = u.userId WHERE c.postId = ?
 
--- This DML statement creates (inserts) a comment for a post. 
+-- This DML statement creates (inserts) a comment for a post. This is used when viewing a post.
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO post_comment (postId, userId, content) VALUES (?, ?, ?)
 
--- This DML statement adds a heart to a post. 
+-- This DML statement adds a heart to a post. This is used when viewing a post.
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO post_heart (postId, userId) VALUES (?, ?)
   
--- This DML statement removes a heart from a post. 
+-- This DML statement removes a heart from a post. This is used when viewing a post.
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 DELETE FROM post_heart WHERE postId = ? AND userId = ?
 
--- This DML statement adds a bookmark to a post. 
+-- This DML statement adds a bookmark to a post. This is used when viewing a post.
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO post_bookmark (postId, userId) VALUES (?, ?) 
   
--- This DML statement removes a bookmark to a post. 
+-- This DML statement removes a bookmark to a post. This is used when viewing a post.
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 DELETE FROM post_bookmark WHERE postId = ? AND userId = ?
   
--- This SQL query shows posts made by the currently logged in user. 
+-- This SQL query shows posts made by the currently logged in user. This is used on the profile page. 
 -- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT p.postId, p.userId, p.content, p.postDate,
 (SELECT COUNT(ph.userId) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
