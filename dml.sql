@@ -19,7 +19,7 @@ WHERE pb.userId = ?
 ORDER BY p.postDate DESC
 
 -- This SQL query retrieves posts with hashtags matching the hashtags (h.tag) inputted in the search bar.
--- URL PATH: 
+-- SAMPLE URL PATH: http://localhost:8081/hashtagsearch?hashtags=%23UGA
 SELECT DISTINCT p.*, u.userId, u.firstName, u.lastName,
     EXISTS(SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = ?) as isHearted,
     EXISTS(SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = ?) as isBookmarked
@@ -69,7 +69,7 @@ INSERT INTO PostHashtag (postId, hashtagId) VALUES (?, ?)
 
 -- This SQL query retrieves the post (post, post content, number of likes, bookmarked?, and number of comments). This is used 
 -- when viewing a post. 
--- URL PATH: 
+-- SAMPLE URL PATH: 
 SELECT p.postId, p.content,
 DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
 u.userId, u.firstName, u.lastName,
@@ -87,7 +87,7 @@ u.userId, u.firstName, u.lastName
 FROM post_comment c JOIN user u ON c.userId = u.userId WHERE c.postId = ?
 
 -- This DML statement creates (inserts) a comment for a post. This is used when viewing a post.
--- URL PATH:
+-- URL PATH: 
 INSERT INTO post_comment (postId, userId, content) VALUES (?, ?, ?)
 
 -- This DML statement adds a heart to a post. This is used when viewing a post.
