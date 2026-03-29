@@ -83,12 +83,11 @@ public class PeopleService {
      */
     public List<FollowableUser> getFollowableUsers(String userIdToExclude) throws SQLException {
         final String sql = """
-            select
-                userId, firstName, lastName,
+           select userId, firstName, lastName,
                 date_followed is not null as isFollowed
             from user
-            left join following f on f.following = userId
-            where userId != ?;
+            left join following f on f.following = userId and f.follower = ?
+            where userId != ?; 
         """;
 
         List<FollowableUser> buf = new ArrayList<>();
@@ -98,6 +97,7 @@ public class PeopleService {
             PreparedStatement pstmt = conn.prepareStatement(sql)
         ) {
             pstmt.setString(1, userIdToExclude);
+            pstmt.setString(2, userIdToExclude);
 
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
