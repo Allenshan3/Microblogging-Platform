@@ -20,6 +20,11 @@ Contributors and work completed:
 - Elijah Varghese
 - Jaqueline Aguirre
 - Keira Inks
+  - Implemented profile page
+  - Clicking the profile item in the top bar takes the user to a page that shows the logged in users posts ordered from most recent to the oldest.
+  - Clicking on the user name of any user appearing on the web pages takes you to the profile page of the specific user.
+  - Drew ER diagram
+
 
 ## New Feature Implemented
 Describe the new feature you implemented. Make sure to mention how to access it and where to find the code you wrote for it under each of the following parts: UI, controller, service and SQL/schema-additions.
