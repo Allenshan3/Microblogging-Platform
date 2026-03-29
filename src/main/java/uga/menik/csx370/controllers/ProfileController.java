@@ -70,7 +70,7 @@ public class ProfileController {
 
 
         final String sql = """
-        SELECT p.postId, p.userId, p.content, p.postDate,
+        SELECT p.postId, p.userId, p.content, DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
         (SELECT COUNT(ph.userId) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
         (SELECT COUNT(pc.commentId) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
         u.firstName, u.lastName,
