@@ -11,6 +11,42 @@ This is a project developed by Dr. Menik to give the students an opportunity to 
 
     {{> fragments/top_bar}}
 
+    <div class = "profile-stats" >
+
+    {{#viewCount}}
+        <div class="container">
+          <div class="profile-stats framed">
+            Views: <span class="view-count">{{viewCount}}</span>
+          </div>
+
+        {{#userSuggestion}}
+           <div class="post framed">
+               <img src="{{profileImagePath}}" alt="User avatar">
+               <div class="post-body">
+                   <div class="username">
+                       <a href="/profile/{{userId}}">{{firstName}} {{lastName}}</a>
+                   </div>
+                   <div class="post-date"><i>...viewed your profile recently. Return the favor?</i></div>
+               </div>
+               <div class="user-follow">
+                   <div class="post-actions">
+                       {{^isFollowed}}
+                       <form method="get" action="/people/{{userId}}/follow/true">
+                           <button class="fa fa-user-plus"></button>
+                       </form>
+                       {{/isFollowed}}
+                       {{#isFollowed}}
+                       <form method="get" action="/people/{{userId}}/follow/false">
+                           <button class="fa fa-user-minus"></button>
+                       </form>
+                       {{/isFollowed}}
+                   </div>
+               </div>
+           </div>
+        {{/userSuggestion}}
+    {{/viewCount}}
+    </div>
+
     {{> fragments/no_content_message}}
 
     {{> fragments/posts_container}}

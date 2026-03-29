@@ -82,6 +82,25 @@ create table if not exists PostHashtag (
     PRIMARY KEY (postId, hashtagId),
     FOREIGN KEY (postId) REFERENCES posts(postId) ON DELETE CASCADE,
     FOREIGN KEY (hashtagId) REFERENCES Hashtag(hashtagId) ON DELETE CASCADE
+<<<<<<< HEAD
+<<<<<<< HEAD
+);
+
+-- Tracks comments
+create table if not exists post_comment (
+    commentId int not null auto_increment,
+    postId int not null,
+    userId int not null,
+    content text not null,
+    commentDate datetime default current_timestamp,
+    primary key (commentId),
+    foreign key (postId) references posts(postId) on delete cascade,
+    foreign key (userId) references user(userId) on delete cascade
+);
+=======
+);
+>>>>>>> 38d237d78ffbe9f13036ab115e94027752a2ee52
+=======
 );
 
 -- Sample data.
@@ -148,3 +167,4 @@ INSERT INTO `following` VALUES (1,3,'2026-03-23 14:07:13'), (3,6,'2026-03-27 15:
 INSERT INTO `post_bookmark` VALUES (5,1), (6,3), (23,3);
 INSERT INTO `post_comment` VALUES (1,8,3,'Hey there','2026-03-23 21:13:25'), (2,6,3,'hello','2026-03-24 17:58:00'), (3,10,3,'spend less on candles','2026-03-27 19:21:24'), (4,10,6,'no','2026-03-27 19:21:44');
 INSERT INTO `post_heart` VALUES (8,3), (10,3), (17,3), (23,3);
+>>>>>>> trunk
