@@ -2,10 +2,13 @@
 
 Group: ugrd-17
 
-## Building and Instructions on how run the project
+## Building
 
+Maven is the preferred way of running this app:
 
-## Group
+    $ mvn spring-boot:run -Dspring-boot.run.jvmArguments='-Dserver.port=8081'
+
+## Group Contributions
 
 Contributors and work completed:
 
