@@ -73,8 +73,10 @@ public class ProfileController {
         (SELECT COUNT(ph.userId) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
         (SELECT COUNT(pc.commentId) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
         u.firstName, u.lastName,
-        EXISTS (SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = " + userService.getLoggedInUser().getUserId() + ") AS isHearted,
-        EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = " + userService.getLoggedInUser().getUserId() + ") AS isBookmarked
+        EXISTS (SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = """ + userService.getLoggedInUser().getUserId() + """
+        ) AS isHearted,
+        EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = """ + userService.getLoggedInUser().getUserId() + """
+        ) AS isBookmarked
         FROM posts p
         JOIN user u ON p.userId = u.userId AND p.userId = ?
         ORDER BY p.postDate DESC;
