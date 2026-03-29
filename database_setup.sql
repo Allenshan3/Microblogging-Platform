@@ -84,6 +84,7 @@ create table if not exists PostHashtag (
     FOREIGN KEY (hashtagId) REFERENCES Hashtag(hashtagId) ON DELETE CASCADE
 );
 
+-- Sample data.
 INSERT INTO `user`
 VALUES (1,'jmani','$2a$10$RJx1Xv4Y55I/E9da9/EtsO1zSlU7UQ0CAbARNIQtgXphx0Ty/SweC','Jowei','Manikewah'),
        (3,'nikicaga','$2a$10$I.ajFj2RzYiz4dGz9mQyb.FIp6K4Cd0xB6hnh7GuiW7Jv5Im00UOS','Nikolaj','Stojanović'),
@@ -92,6 +93,7 @@ VALUES (1,'jmani','$2a$10$RJx1Xv4Y55I/E9da9/EtsO1zSlU7UQ0CAbARNIQtgXphx0Ty/SweC'
        (7,'greg16676935420','$2a$10$imi4BnZhPU5LGuJ/acfIwugVGpAT6QYPsRCwUuxUT18wCgiMdPb4O','greg','orious'),
        (8,'dprk_news','$2a$10$5ESDAxZewuNPmiWEMyGdg.FeXzo.xGdP2zI6fr75McFIzapWBRprm','DPRK News','Official');
 
+-- Sample posts, most of them from Twitter.
 INSERT INTO `posts`
 VALUES (1,3,'This is a test','2026-03-17 21:27:55',0,0),
        (2,3,'Enjoying my quiet study time #sarcasm','2026-03-17 21:28:40',0,0),
@@ -139,6 +141,7 @@ VALUES (1,3,'This is a test','2026-03-17 21:27:55',0,0),
        (44,8,'Thanksgiving is United States holiday on which college students return home to eat lavish meals at expense of elders, and to berate their elders concerning perceived moral failings. In Democratic Peoples Republic of Korea, impertinent children are beaten into silence.','2018-11-19 08:50:00',274,0),
        (45,8,'Ladies, if he: -provides food for your family -fights Japanese bandits -adheres to proper ideology -is grandmaster of chess -defeats bears in unarmed combat -maintains your missiles: He is not your man. He is Supreme Leader Kim Jong-Un, Father to All Children, Defender of Widows','2018-11-28 15:00:00',619,0);
 
+-- Sample data.
 INSERT INTO `Hashtag` VALUES (1,'sarcasm'), (2,'test'), (3,'uga');
 INSERT INTO `PostHashtag` VALUES (2,1), (4,2), (5,3);
 INSERT INTO `following` VALUES (1,3,'2026-03-23 14:07:13'), (3,6,'2026-03-27 15:13:21'), (3,7,'2026-03-27 15:13:21');
