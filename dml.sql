@@ -1,6 +1,7 @@
 -- Add SQL queries into here 
 
--- Bookmark Service Query
+-- This SQL query retrieves bookmarked posts for the currently logged in user. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT p.postId,
        p.content,
        DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
@@ -17,7 +18,8 @@ JOIN post_bookmark pb ON p.postId = pb.postId
 WHERE pb.userId = ?
 ORDER BY p.postDate DESC
 
--- Hashtag Search Service Query 
+-- This SQL query retrieves posts with hashtags matching the hashtags (h.tag) inputted in the search bar.
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT DISTINCT p.*, u.userId, u.firstName, u.lastName,
     EXISTS(SELECT 1 FROM post_heart ph WHERE ph.postId = p.postId AND ph.userId = ?) as isHearted,
     EXISTS(SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId = ?) as isBookmarked
@@ -25,10 +27,11 @@ FROM posts p
 JOIN user u ON p.userId = u.userId
 JOIN PostHashtag pht ON p.postId = pht.postId
 JOIN Hashtag h ON pht.hashtagId = h.hashtagId
-WHERE h.tag IN (""" + placeholders + ")" + " ORDER BY p.postDate DESC"
+WHERE h.tag IN (?)
+ORDER BY p.postDate DESC
 
--- Get Posts for Home Page Service Query 
-
+-- This SQL query retrieves posts created by users the current logged in user is following. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT p.postId, p.content, p.postDate,
 u.userId, u.firstName, u.lastName,
 (SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
@@ -43,24 +46,24 @@ LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ?
 WHERE f.follower = ?
 ORDER BY p.postDate DESC
 
--- Creating Post Service Query 
-
+-- This DML statement creates (inserts) a post into the database. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO posts (userId, content) VALUES (?, ?)
 
--- Insert Hashtag from Created Post to Hashtag Table 
-
+-- This DML statement inserts a hashtag inside a post into the database.
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT IGNORE INTO Hashtag (tag) VALUES (?)  
   
--- Selecting the newly inserted hashtag
-
+-- This SQL query selects the hashtagId that is associated with the hashtag (tag)
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT hashtagId FROM Hashtag WHERE tag = ?
 
--- Insert a new tuple with the new hastag's id and its corresponding post(s) id
-
+-- This DML statement inserts a new tuple with the new hastag's Id and its corresponding post(s)'s Id
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO PostHashtag (postId, hashtagId) VALUES (?, ?)
 
 -- PostController Service Query 1 (check this)
-
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT p.postId, p.content,
 DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
 u.userId, u.firstName, u.lastName,
@@ -71,34 +74,34 @@ EXISTS (SELECT 1 FROM post_bookmark pb WHERE pb.postId = p.postId AND pb.userId 
 FROM posts p JOIN user u ON p.userId = u.userId WHERE p.postId = ?;
 
 -- PostController Service Query 2 (check this)
-
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT c.postId, c.content,
 DATE_FORMAT(c.commentDate, '%b %d, %Y, %h:%i %p') AS commentDate,
 u.userId, u.firstName, u.lastName
 FROM post_comment c JOIN user u ON c.userId = u.userId WHERE c.postId = ?
 
--- Post Comment Service Query 
-
+-- This DML statement creates (inserts) a comment for a post. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO post_comment (postId, userId, content) VALUES (?, ?, ?)
 
--- Liking a post (adding a heart)
-
+-- This DML statement adds a heart to a post. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO post_heart (postId, userId) VALUES (?, ?)
   
--- Disliking a post (removing a heart)
-
+-- This DML statement removes a heart from a post. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 DELETE FROM post_heart WHERE postId = ? AND userId = ?
 
--- Adding a bookmark 
-
+-- This DML statement adds a bookmark to a post. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 INSERT INTO post_bookmark (postId, userId) VALUES (?, ?) 
   
--- Deleting a bookmark 
-
+-- This DML statement removes a bookmark to a post. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 DELETE FROM post_bookmark WHERE postId = ? AND userId = ?
   
--- Showing posts of the user on the profile page
-
+-- This SQL query shows posts made by the currently logged in user. 
+-- provide the URL path of the page that uses it in the web app (copy from the browser address bar)
 SELECT p.postId, p.userId, p.content, p.postDate,
 (SELECT COUNT(ph.userId) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
 (SELECT COUNT(pc.commentId) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
