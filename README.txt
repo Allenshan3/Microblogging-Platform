@@ -36,8 +36,8 @@ Contributors and work completed:
   - Feature: home page
   - Demonstration video
 - Keira Inks
-  - Clicking the profile item in the top bar takes the user to a page that shows the logged in users posts ordered from most recent to the oldest.
-  - Clicking on the user name of any user appearing on the web pages takes you to the profile page of the specific user.
+  - Feature: Clicking the profile item in the top bar takes the user to a page that shows the logged in users posts ordered from most recent to the oldest.
+  - Feature: Clicking on the user name of any user appearing on the web pages takes you to the profile page of the specific user.
   - Drew ER diagram
 
 ## New Feature Implemented
