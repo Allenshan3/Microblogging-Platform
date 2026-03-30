@@ -8,6 +8,10 @@ Maven is the preferred way of running this app:
 
     $ mvn spring-boot:run -Dspring-boot.run.jvmArguments='-Dserver.port=8081'
 
+## External Resources Referenced: 
+- https://www.baeldung.com/mustache
+- https://www.geeksforgeeks.org/java/how-to-generate-dynamic-content-using-mustache-templates/
+
 ## Group Contributions
 
 Contributors and work completed:
