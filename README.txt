@@ -51,7 +51,7 @@ and a list of follow suggestions for users to connect with each other.
 - User Interface: The number of profile view counts and a list of follow
   suggestions can be accessed when users are logged in and click on the profile
   tab, and they wil displayed on the top of the profile page. The code can be
-  found in posts_page.mustache under src/main/resources/templates/fragments.
+  found in posts_page.mustache under src/main/resources/templates.
 - Controller: The controller checks whether the userId in the URL is the same as
   the logged in user's userId. If they match then the controller will get the
   view count and the follow suggestions. The code can be found in
