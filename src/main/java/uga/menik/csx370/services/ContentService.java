@@ -271,6 +271,10 @@ public class ContentService {
     }
 
     public void addComment(String userId, String parentPostId, String comment) throws SQLException {
+        if (comment.trim().isEmpty()) {
+            return;
+        }
+
         final String sql = "INSERT INTO post_comment (postId, userId, content) VALUES (?, ?, ?)";
 
         try (Connection connection = this.dataSource.getConnection()) {

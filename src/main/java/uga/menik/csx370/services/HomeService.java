@@ -75,6 +75,10 @@ public class HomeService {
     }
 
     public void createPostService(String userId, String postText) throws SQLException {
+        if (postText.trim().isEmpty()) {
+            return;
+        }
+
         try (Connection conn = dataSource.getConnection()) {
             final String sql = "insert into posts (userId, content) values (?, ?)";
             int postId;
