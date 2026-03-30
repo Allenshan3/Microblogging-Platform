@@ -37,24 +37,32 @@ public class HomeService {
         List<Post> posts = new ArrayList<>();
         try (Connection connection = dataSource.getConnection()) {
                 String sql = """
-                    SELECT p.postId, p.content, p.postDate,
-                    u.userId, u.firstName, u.lastName,
-                    (SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
-                    (SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
-                    ph.userId IS NOT NULL AS isHearted,
-                    pb.userId IS NOT NULL AS isBookmarked
-                    FROM posts p
-                    JOIN following f ON p.userId = f.following
+                    SELECT
+                        p.postId, p.content, p.postDate,
+                        u.userId, u.firstName, u.lastName,
+                        (SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
+                        (SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
+                        ph.userId IS NOT NULL AS isHearted,
+                        pb.userId IS NOT NULL AS isBookmarked
+                    FROM (
+                        SELECT p.* FROM posts p
+                        JOIN following f ON p.userId = f.following
+                        WHERE f.follower = ?
+                        UNION (
+                            SELECT * FROM posts p
+                            WHERE p.userId = ?
+                        )
+                    ) AS p
                     JOIN user u ON p.userId = u.userId
                     LEFT JOIN post_heart ph ON p.postId = ph.postId AND ph.userId = ?
                     LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ?
-                    WHERE f.follower = ?
                     ORDER BY p.postDate DESC
                     """;
                 try (PreparedStatement statement = connection.prepareStatement(sql)) {
                     statement.setInt(1, Integer.parseInt(userId));
                     statement.setInt(2, Integer.parseInt(userId));
                     statement.setInt(3, Integer.parseInt(userId));
+                    statement.setInt(4, Integer.parseInt(userId));
                     try (ResultSet result = statement.executeQuery()) {
                         while (result.next()) {
                             User user = new User(result.getString("userId"), result.getString("firstName"), result.getString("lastName"));

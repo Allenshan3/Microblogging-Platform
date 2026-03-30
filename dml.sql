@@ -28,20 +28,28 @@ JOIN Hashtag h ON pht.hashtagId = h.hashtagId
 WHERE h.tag IN (?)
 ORDER BY p.postDate DESC
 
--- This SQL query retrieves posts created by users the current logged in user is following. This is for the home page.
+-- This SQL query retrieves posts created by users the current logged in user
+-- is following, as well as the user themself. This is for the home page.
 -- URL PATH: http://localhost:8081/
-SELECT p.postId, p.content, p.postDate,
-u.userId, u.firstName, u.lastName,
-(SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
-(SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
-ph.userId IS NOT NULL AS isHearted,
-pb.userId IS NOT NULL AS isBookmarked
-FROM posts p
-JOIN following f ON p.userId = f.following
+SELECT
+    p.postId, p.content, p.postDate,
+    u.userId, u.firstName, u.lastName,
+    (SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
+    (SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
+    ph.userId IS NOT NULL AS isHearted,
+    pb.userId IS NOT NULL AS isBookmarked
+FROM (
+    SELECT p.* FROM posts p
+    JOIN following f ON p.userId = f.following
+    WHERE f.follower = ?
+    UNION (
+        SELECT * FROM posts p
+        WHERE p.userId = ?
+    )
+) AS p
 JOIN user u ON p.userId = u.userId
 LEFT JOIN post_heart ph ON p.postId = ph.postId AND ph.userId = ?
 LEFT JOIN post_bookmark pb ON p.postId = pb.postId AND pb.userId = ?
-WHERE f.follower = ?
 ORDER BY p.postDate DESC
 
 -- This DML statement creates (inserts) a post into the database when the user creates a post on the home page.
