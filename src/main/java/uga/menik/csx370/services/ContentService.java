@@ -192,6 +192,56 @@ public class ContentService {
         return null;
     }
 
+    public List<Post> getBookmarkedPosts(String myUserId) throws SQLException {
+        List<Post> posts = new ArrayList<>();
+
+        final String sql = """
+        SELECT
+            p.postId, p.content,
+            DATE_FORMAT(p.postDate, '%b %d, %Y, %h:%i %p') AS postDate,
+            (SELECT COUNT(*) FROM post_heart ph WHERE ph.postId = p.postId) AS heartsCount,
+            (SELECT COUNT(*) FROM post_comment pc WHERE pc.postId = p.postId) AS commentsCount,
+            u.userId, u.firstName, u.lastName,
+            EXISTS (
+                SELECT 1 FROM post_heart ph
+                WHERE ph.postId = p.postId AND ph.userId = ?
+            ) AS isHearted
+        FROM posts p
+        JOIN user u ON p.userId = u.userId
+        JOIN post_bookmark pb ON p.postId = pb.postId
+        WHERE pb.userId = ?
+        ORDER BY p.postDate DESC
+        """;
+
+        try (
+            Connection conn = dataSource.getConnection();
+            PreparedStatement pstmt = conn.prepareStatement(sql)
+        ) {
+            pstmt.setString(1, myUserId);
+            pstmt.setString(2, myUserId);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    boolean isBookmarked = true; // Since we are fetching bookmarked posts, this will always be true.
+
+                    String postID = String.valueOf(rs.getInt("postId"));
+                    String content = rs.getString("content");
+                    String postDate = rs.getString("postDate");
+                    int heartCount = rs.getInt("heartsCount");
+                    int commentCount = rs.getInt("commentsCount");
+                    boolean isHearted = rs.getBoolean("isHearted");
+
+                    User user = new User(rs.getString("userId"),
+                        rs.getString("firstName"), rs.getString("lastName"));
+                    posts.add(new Post(postID, content, postDate, user, heartCount,
+                        commentCount, isHearted, isBookmarked));
+                }
+            }
+        }
+
+        return posts;
+    }
+
     public List<Comment> getPostComments(String postId) throws SQLException {
         List<Comment> comments = new ArrayList<>();
 
