@@ -22,6 +22,7 @@ Contributors and work completed:
   - Created dml.sql file
   - Helped ensure code conformed to MVC architecture.
 - Allen Shan
+  - Feature: home page
   - Feature: display the number of comments and likes in the post
   - Feature: display the date that the post created in the given format
   - Implemented non-trivial feature: logged in user's profile views count and a list of follow suggestions
